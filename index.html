@@ -50,6 +50,10 @@
   #measure{position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden}
   #sheet{display:none}
   footer a{color:var(--brown-d)}
+  .namebox{margin-top:8px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+  .namebox label{display:block;font-size:.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px;text-align:center}
+  .namebox input{font:inherit;font-weight:700;font-size:1.1rem;text-align:center;width:100%;border:0;border-bottom:2px dashed var(--line);padding:4px;background:transparent;color:var(--ink);outline:none}
+  .namebox input:focus{border-bottom-color:var(--brown)}
   dialog#imp{border:2px solid var(--line);border-radius:20px;padding:20px 22px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink);font-family:inherit}
   dialog#imp::backdrop{background:rgba(59,36,22,.35)}
   dialog#imp h2{margin:0 0 8px;color:var(--brown-d)}
@@ -87,12 +91,12 @@
       <button data-typ="frau">Lebkuchenfrau</button>
     </div>
     <div class="rows" id="rows"></div>
+    <div class="namebox"><label for="name">✏️ Name auf dem Kopf</label><input type="text" id="name" maxlength="12" placeholder="z. B. Lena" autocomplete="off"></div>
     <div class="actions">
       <button class="btn sec" id="btnRandom" title="Zufällig">🎲</button>
       <button class="btn" id="btnPrint">🖨️ Drucken</button>
     </div>
     <div class="print">
-      <label for="name">Name</label><input type="text" id="name" maxlength="18" placeholder="optional, steht unter der Figur">
       <label for="count">Anzahl</label><div><input type="number" id="count" min="1" max="20"> <span class="hint" id="fitTxt"></span></div>
       <label></label><label class="chk"><input type="checkbox" id="umriss"> Nur Umriss (zum Ausschneiden)</label>
     </div>
@@ -314,17 +318,32 @@ function build(c){
       out+=`<circle cx="${hx}" cy="${ty-24}" r="12" ${hs}/>`;
       out+=`<path d="M${hx-38},${ty+16} C${hx-40},${ty-28} ${hx+40},${ty-28} ${hx+38},${ty+16} Z" ${hs}/>`;
       out+=`<rect x="${hx-42}" y="${ty+6}" width="84" height="17" rx="7" ${hs}/>`;
-      if(det) out+=[-24,-8,8,24].map(x=>`<path d="M${hx+x},${ty+10} l0,9" ${sw}/>`).join(''); break;
+      if(det&&!(c.name||'').trim()) out+=[-24,-8,8,24].map(x=>`<path d="M${hx+x},${ty+10} l0,9" ${sw}/>`).join(''); break;
     case 'krone':
       out+=`<path d="M${hx-30},${ty+14} L${hx-34},${ty-18} L${hx-16},${ty-2} L${hx},${ty-26} L${hx+16},${ty-2} L${hx+34},${ty-18} L${hx+30},${ty+14} Z" ${hs}/>`;
       out+=[[hx-34,ty-21],[hx,ty-29],[hx+34,ty-21]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.5" ${hs}/>`).join('');
-      if(det) out+=`<path d="M${hx-31},${ty+5} L${hx+31},${ty+5}" ${sw}/>`; break;
+      if(det&&!(c.name||'').trim()) out+=`<path d="M${hx-31},${ty+5} L${hx+31},${ty+5}" ${sw}/>`; break;
     case 'schleife': {
       const x=hx+22,y=ty+8;
       out+=`<path d="M${x},${y} L${x-20},${y-14} Q${x-25},${y} ${x-20},${y+12} Z M${x},${y} L${x+20},${y-14} Q${x+25},${y} ${x+20},${y+12} Z" ${hs}/><circle cx="${x}" cy="${y}" r="5" ${hs}/>`; break;}
     case 'geweih': {
       const ant=s=>{const X=v=>hx+s*v;return ol([[X(16),ty+8],[X(26),ty-14],[X(32),ty-36]],7)+ol([[X(24),ty-8],[X(44),ty-16]],6)+ol([[X(29),ty-26],[X(18),ty-40]],5.5);};
       out+=ant(-1)+ant(1); break;}
+  }
+
+  // ---- Name auf Kopf / Mütze ----
+  const nm=(c.name||'').trim().slice(0,12);
+  if(nm){
+    let x=hx,y=hy-25,W=52,max=16;
+    if(frau){y=hy-28;max=13;}
+    if(c.kopf==='geweih'){y=hy-24;max=14;}
+    if(c.kopf==='muetze'){y=ty+11;W=76;max=15;}
+    else if(c.kopf==='pudel'){y=ty+14.5;W=74;max=14;}
+    else if(c.kopf==='krone'){y=ty+5;W=52;max=12;}
+    else if(c.kopf==='schleife'){x=hx-9;W=42;}
+    const fs=Math.min(max,W/(nm.length*0.62));
+    const style=fs<16?'fill="#000"':`fill="#fff" stroke="#000" stroke-width="1.3" stroke-linejoin="round"`;
+    out+=`<text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" font-family="Fredoka, 'Comic Sans MS', sans-serif" font-weight="700" font-size="${f(fs)}" ${style}>${esc(nm)}</text>`;
   }
 
   // ---- In der Hand ----
@@ -351,12 +370,7 @@ const esc=s=>s.replace(/[<>&"']/g,ch=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&
 function figureSVG(c){
   const {svg}=build(c);
   measureEl.innerHTML=`<g id="m">${svg}</g>`;
-  let bb=measureEl.querySelector('#m').getBBox(), text='';
-  const t=(c.name||'').trim().slice(0,18);
-  if(t){
-    text=`<text x="${f(bb.x+bb.width/2)}" y="${f(bb.y+bb.height+44)}" text-anchor="middle" font-family="Fredoka, 'Comic Sans MS', sans-serif" font-weight="700" font-size="30" fill="#fff" stroke="#000" stroke-width="1.8" stroke-linejoin="round">${esc(t)}</text>`;
-    measureEl.innerHTML=`<g id="m">${svg}${text}</g>`; bb=measureEl.querySelector('#m').getBBox();
-  }
+  const bb=measureEl.querySelector('#m').getBBox(), text='';
   const pad=22, vb=[bb.x-pad,bb.y-pad,bb.width+2*pad,bb.height+2*pad].map(f);
   return {markup:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}">${svg}${text}</svg>`,w:vb[2],h:vb[3]};
 }
