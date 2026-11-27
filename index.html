@@ -49,6 +49,12 @@
   footer{text-align:center;color:var(--muted);font-size:.85rem;padding:12px 16px 24px}
   #measure{position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden}
   #sheet{display:none}
+  footer a{color:var(--brown-d)}
+  dialog#imp{border:2px solid var(--line);border-radius:20px;padding:20px 22px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink);font-family:inherit}
+  dialog#imp::backdrop{background:rgba(59,36,22,.35)}
+  dialog#imp h2{margin:0 0 8px;color:var(--brown-d)}
+  dialog#imp .small{font-size:.82rem;color:var(--muted)}
+  dialog#imp .btn{width:100%;margin-top:6px}
   @media (max-width:760px){
     .app{grid-template-columns:minmax(0,1fr)}
     .stage{aspect-ratio:auto;height:42vh}
@@ -87,14 +93,20 @@
     </div>
     <div class="print">
       <label for="name">Name</label><input type="text" id="name" maxlength="18" placeholder="optional, steht unter der Figur">
-      <label for="size">Größe</label><div><input type="range" id="size" min="8" max="27" step="1"><div class="hint" style="text-align:left;margin:0" id="sizeTxt"></div></div>
       <label for="count">Anzahl</label><div><input type="number" id="count" min="1" max="20"> <span class="hint" id="fitTxt"></span></div>
       <label></label><label class="chk"><input type="checkbox" id="umriss"> Nur Umriss (zum Ausschneiden)</label>
     </div>
-    <div class="hint">Beim Drucken „Tatsächliche Größe / 100 %“ wählen. · <button class="dl" id="btnSvg">als SVG speichern</button> · <button class="dl" id="btnShare">Link kopieren</button></div>
+    <div class="hint">Jeder Lebkuchen wird 13 cm groß gedruckt. Beim Drucken „Tatsächliche Größe / 100 %“ wählen. · <button class="dl" id="btnSvg">als SVG speichern</button> · <button class="dl" id="btnShare">Link kopieren</button></div>
   </section>
 </main>
-<footer>Frohe Weihnachten! 🎄</footer>
+<footer>Frohe Weihnachten! 🎄 · <a href="#impressum" id="lnkImp">Impressum</a></footer>
+<dialog id="imp">
+  <h2>Impressum</h2>
+  <p>Angaben gemäß § 5 DDG:</p>
+  <p><b>Max Baiker</b><br>Anne-Frank-Straße 25<br>89129 Langenau<br>Deutschland</p>
+  <p class="small">Diese Seite ist ein privates, nicht-kommerzielles Schulprojekt. Es werden keine Daten gespeichert oder an Dritte weitergegeben; die Schriftart wird von Google Fonts geladen.</p>
+  <button class="btn" id="impClose">Schließen</button>
+</dialog>
 
 <svg id="measure" xmlns="http://www.w3.org/2000/svg"></svg>
 <div id="sheet"></div>
@@ -110,7 +122,7 @@ const ELEMENTS = [
   {key:'guss',  label:'Zuckerguss', items:[['zickzack','Zickzack'],['wellen','Wellen'],['rand','Rand'],['keiner','Keiner']]},
   {key:'hand',  label:'In der Hand', items:[['nichts','Nichts'],['stange','Zuckerstange'],['stern','Stern'],['herz','Herz']]},
 ];
-const DEFAULT = {typ:'mann',pose:'stehen',gesicht:'laecheln',kopf:'nichts',hals:'nichts',knoepfe:'drei',guss:'zickzack',hand:'nichts',name:'',groesse:15,anzahl:1,umriss:false};
+const DEFAULT = {typ:'mann',pose:'stehen',gesicht:'laecheln',kopf:'nichts',hals:'nichts',knoepfe:'drei',guss:'zickzack',hand:'nichts',name:'',groesse:13,anzahl:1,umriss:false};
 let S = loadFromHash() || structuredClone(DEFAULT);
 
 /* ============ Geometrie ============ */
@@ -376,9 +388,8 @@ document.getElementById('typ').addEventListener('click',e=>{
   renderRows();update();
 });
 const $=id=>document.getElementById(id);
-$('name').value=S.name; $('size').value=S.groesse; $('count').value=S.anzahl; $('umriss').checked=!!S.umriss;
+$('name').value=S.name; $('count').value=S.anzahl; $('umriss').checked=!!S.umriss;
 $('name').oninput=e=>{S.name=e.target.value;update();};
-$('size').oninput=e=>{S.groesse=+e.target.value;update();};
 $('count').oninput=e=>{S.anzahl=Math.max(1,Math.min(20,parseInt(e.target.value)||1));update();};
 $('umriss').onchange=e=>{S.umriss=e.target.checked;update();};
 
@@ -387,7 +398,6 @@ function update(){
   const fig=figureSVG(S);
   $('stage').innerHTML=fig.markup;
   const [w,h]=sizeMm(fig,S.groesse);
-  $('sizeTxt').textContent=`${S.groesse} cm hoch/lang · ${(w/10).toFixed(1)} × ${(h/10).toFixed(1)} cm`;
   const fits=Math.max(1,Math.floor(194/(w+4)))*Math.max(1,Math.floor(281/(h+4)));
   $('fitTxt').textContent=`(${fits} passen auf eine Seite)`;
   clearTimeout(hashT);hashT=setTimeout(saveHash,300);
@@ -419,8 +429,11 @@ function loadFromHash(){
       if(typeof DEFAULT[k]==='number')s[k]=parseFloat(v)||DEFAULT[k];else if(typeof DEFAULT[k]==='boolean')s[k]=v==='true';else s[k]=v;}
     for(const e of ELEMENTS) if(!e.items.some(x=>x[0]===s[e.key])) s[e.key]=DEFAULT[e.key];
     if(!['mann','frau'].includes(s.typ)) s.typ='mann';
+    s.groesse=13;
     return s;}catch(e){return null;}
 }
+$('lnkImp').onclick=e=>{e.preventDefault();$('imp').showModal();};
+$('impClose').onclick=()=>$('imp').close();
 renderRows();
 (document.fonts?document.fonts.ready:Promise.resolve()).then(update);
 update();
