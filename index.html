@@ -122,20 +122,27 @@ const OPTIONS = [
     {key:'haare', label:'Frisur', items:[['keine','Keine'],['zoepfe','Zöpfe'],['dutt','Dutt'],['locken','Locken'],['zopf','Pferdeschwanz']]},
   ]},
   {sec:'Gesicht', groups:[
-    {key:'augen', label:'Augen', items:[['punkte','Punkte'],['kuller','Kulleraugen'],['froh','Fröhlich ^^'],['zwinkern','Zwinkern'],['schlaf','Schläfrig'],['sterne','Sterne'],['herzen','Herzen']]},
+    {key:'augen', label:'Augen', items:[['punkte','Punkte'],['kuller','Kulleraugen'],['froh','Fröhlich ^^'],['zwinkern','Zwinkern'],['schlaf','Schläfrig'],['sterne','Sterne'],['herzen','Herzen'],['glanz','Glanzaugen']]},
     {key:'mund', label:'Mund', items:[['laecheln','Lächeln'],['grinsen','Breites Grinsen'],['zickzack','Zuckerguss-Lächeln'],['zunge','Zunge raus'],['offen','Staunen'],['frech','Frech']]},
-    {key:'extras', label:'Extras (mehrere möglich)', multi:true, items:[['brauen','Augenbrauen'],['wangen','Bäckchen'],['nase','Nase'],['wimpern','Wimpern']]},
+    {key:'extras', label:'Extras (mehrere möglich)', multi:true, items:[['brauen','Augenbrauen'],['wangen','Bäckchen'],['nase','Nase'],['wimpern','Wimpern'],['sommersprossen','Sommersprossen']]},
+    {key:'bart', label:'Bart', items:[['kein','Kein'],['schnurr','Schnurrbart'],['zwirbel','Zwirbelbart'],['nikolaus','Nikolausbart']]},
   ]},
   {sec:'Accessoires', groups:[
     {key:'hut', label:'Kopfbedeckung', items:[['keiner','Keine'],['nikolaus','Nikolausmütze'],['elfe','Elfenmütze'],['pudel','Pudelmütze'],['zylinder','Zylinder'],['krone','Krone'],['geweih','Rentiergeweih'],['ohren','Ohrenschützer']]},
     {key:'brille', label:'Brille', items:[['keine','Keine'],['rund','Rund'],['eckig','Eckig'],['sonne','Sonnenbrille'],['stern','Sternbrille'],['herz','Herzbrille']]},
     {key:'hals', label:'Am Hals', items:[['keiner','Nichts'],['fliege','Fliege'],['schal','Schal'],['krawatte','Krawatte'],['schleife','Schleife']]},
     {key:'knoepfe', label:'Knöpfe', items:[['keine','Keine'],['zwei','Zwei'],['drei','Drei'],['herzen','Herzen'],['sterne','Sterne'],['drops','Gummidrops']]},
-    {key:'rock', label:'Kleidung', items:[['nein','Ohne'],['rock','Rock'],['guertel','Gürtel']]},
+    {key:'rock', label:'Kleidung', items:[['nein','Ohne'],['rock','Rock'],['guertel','Gürtel'],['pulli','Weihnachtspulli'],['latz','Latzhose'],['schuerze','Backschürze']]},
+    {key:'haende', label:'Hände', items:[['normal','Normal'],['faeustlinge','Fäustlinge']]},
+    {key:'fuesse', label:'Füße', items:[['nackt','Normal'],['stiefel','Stiefel'],['socken','Ringelsocken']]},
     {key:'halten', label:'In der Hand', items:[['nichts','Nichts'],['stange','Zuckerstange'],['geschenk','Geschenk'],['stern','Sternstab'],['lolli','Lolli'],['herz','Herz']]},
   ]},
   {sec:'Zuckerguss', groups:[
+    {key:'rand', label:'Zuckerguss-Rand (entlang der Kontur)', items:[['keiner','Keiner'],['wellen','Wellen'],['gestrichelt','Gestrichelt'],['linie','Linie'],['punkte','Punkte']]},
     {key:'guss', label:'Verzierung an Armen & Beinen', items:[['keine','Keine'],['zickzack','Zickzack'],['wellen','Wellen'],['doppel','Doppel-Zickzack'],['punkte','Punkte']]},
+  ]},
+  {sec:'Deko drumherum', groups:[
+    {key:'deko', label:'Zum Ausmalen rund um die Figur', items:[['keine','Keine'],['flocken','Schneeflocken'],['sterne','Sterne'],['gemischt','Gemischt']]},
   ]},
   {sec:'Druck', open:true, groups:[
     {key:'linie', label:'Linienstärke', items:[['duenn','Dünn'],['mittel','Mittel'],['dick','Dick']]},
@@ -148,11 +155,12 @@ const OPTIONS = [
 
 const DEFAULT = {typ:'mann',pose:'stehen',kopf:'rund',haare:'keine',augen:'punkte',mund:'laecheln',extras:['wangen'],
   hut:'keiner',brille:'keine',hals:'keiner',knoepfe:'drei',rock:'nein',halten:'nichts',guss:'zickzack',
+  rand:'wellen',bart:'kein',haende:'normal',fuesse:'nackt',deko:'keine',
   linie:'mittel',umriss:'nein',text:'',groesse:15,anzahl:1};
 
 let S = loadFromHash() || structuredClone(DEFAULT);
 let LIST = [];
-try{ LIST = JSON.parse(localStorage.getItem('lebkuchen-liste')||'[]'); }catch(e){ LIST=[]; }
+try{ LIST = JSON.parse(localStorage.getItem('lebkuchen-liste')||'[]').map(x=>Object.assign(structuredClone(DEFAULT),x)); }catch(e){ LIST=[]; }
 
 /* ================= Geometrie-Helfer ================= */
 const f = n => Math.round(n*10)/10;
@@ -167,6 +175,60 @@ function starPts(cx,cy,r,ri,n=5,rot=-Math.PI/2){
 }
 function heartD(cx,cy,s){
   return `M${f(cx)},${f(cy+s*0.9)} C${f(cx-s*1.5)},${f(cy-s*0.1)} ${f(cx-s*0.65)},${f(cy-s*1.15)} ${f(cx)},${f(cy-s*0.35)} C${f(cx+s*0.65)},${f(cy-s*1.15)} ${f(cx+s*1.5)},${f(cy-s*0.1)} ${f(cx)},${f(cy+s*0.9)} Z`;
+}
+
+function distSeg(p,a,b){const ab=sub(b,a),l2=ab[0]*ab[0]+ab[1]*ab[1];let t=l2?((p[0]-a[0])*ab[0]+(p[1]-a[1])*ab[1])/l2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-ab[0]*t,p[1]-a[1]-ab[1]*t);}
+function icingContour(sil, t, style, sw, d){
+  const prims=[], hair=[];
+  sil.forEach(s=>{
+    const L = s.hair?hair:prims;
+    if(s.t==='line') for(let i=0;i<s.pts.length-1;i++) L.push({k:'cap',a:s.pts[i],b:s.pts[i+1],r:s.w/2});
+    else L.push({k:'ell',cx:s.cx,cy:s.cy,rx:s.rx,ry:s.ry});
+  });
+  const inside=(q,pr,sh)=>{
+    if(pr.k==='cap') return distSeg(q,pr.a,pr.b) < pr.r-sh;
+    const ax=pr.rx-sh, ay=pr.ry-sh; if(ax<=0||ay<=0) return false;
+    const x=(q[0]-pr.cx)/ax, y=(q[1]-pr.cy)/ay; return x*x+y*y<1;
+  };
+  const step=1.3, runs=[];
+  for(const pr of prims){
+    const loop=[];
+    if(pr.k==='cap'){
+      const r=pr.r-t; if(r<2.5) continue;
+      const u=norm(sub(pr.b,pr.a)), n=[-u[1],u[0]], L=Math.hypot(pr.b[0]-pr.a[0],pr.b[1]-pr.a[1]), th=Math.atan2(n[1],n[0]);
+      const ns=Math.max(1,Math.ceil(L/step)), na=Math.max(6,Math.ceil(Math.PI*r/step));
+      for(let i=0;i<ns;i++){const q=lerp(pr.a,pr.b,i/ns);loop.push({p:add(q,mul(n,r)),n});}
+      for(let i=0;i<na;i++){const a=th-Math.PI*i/na,v=[Math.cos(a),Math.sin(a)];loop.push({p:add(pr.b,mul(v,r)),n:v});}
+      const m=mul(n,-1);
+      for(let i=0;i<ns;i++){const q=lerp(pr.b,pr.a,i/ns);loop.push({p:add(q,mul(m,r)),n:m});}
+      for(let i=0;i<na;i++){const a=th+Math.PI-Math.PI*i/na,v=[Math.cos(a),Math.sin(a)];loop.push({p:add(pr.a,mul(v,r)),n:v});}
+    } else {
+      const ax=pr.rx-t, ay=pr.ry-t; if(ax<3||ay<3) continue;
+      const N=Math.ceil(2*Math.PI*Math.max(ax,ay)/step);
+      for(let i=0;i<N;i++){const a=2*Math.PI*i/N;loop.push({p:[pr.cx+ax*Math.cos(a),pr.cy+ay*Math.sin(a)],n:norm([Math.cos(a)/ax,Math.sin(a)/ay])});}
+    }
+    const keep=loop.map(q=>!prims.some(o=>o!==pr&&inside(q.p,o,t-0.4)) && !hair.some(o=>inside(q.p,o,-1)));
+    const n=loop.length;
+    if(keep.every(Boolean)){runs.push({pts:loop,closed:true});continue;}
+    const start=keep.findIndex(x=>!x); let cur=[];
+    for(let k=1;k<=n;k++){const i=(start+k)%n; if(keep[i]) cur.push(loop[i]); else {if(cur.length>3) runs.push({pts:cur}); cur=[];}}
+    if(cur.length>3) runs.push({pts:cur});
+  }
+  let out='';
+  for(const run of runs){
+    let pts=run.pts.map(q=>q.p);
+    if(style==='wellen'){
+      let s=0; pts=run.pts.map((q,i)=>{if(i) s+=Math.hypot(q.p[0]-run.pts[i-1].p[0],q.p[1]-run.pts[i-1].p[1]); return add(q.p,mul(q.n,1.4*Math.sin(s/6.5*2*Math.PI)));});
+    }
+    if(style==='punkte'){
+      let s=0,next=0;
+      run.pts.forEach((q,i)=>{if(i) s+=Math.hypot(q.p[0]-run.pts[i-1].p[0],q.p[1]-run.pts[i-1].p[1]); if(s>=next){out+=`<circle cx="${f(q.p[0])}" cy="${f(q.p[1])}" r="1.7" ${sw}/>`;next+=7;}});
+      continue;
+    }
+    const dash = style==='gestrichelt' ? ' stroke-dasharray="5 4"' : '';
+    out += run.closed ? `<polygon points="${P(pts)}" ${sw}${dash}/>` : `<polyline points="${P(pts)}" ${sw}${dash}/>`;
+  }
+  return out;
 }
 
 /* ================= Posen ================= */
@@ -224,16 +286,17 @@ function build(c){
   const sil = [];
   [p.armL,p.armR,p.legL,p.legR].forEach(pts=>sil.push({t:'line',pts,w:limbW}));
   sil.push({t:'line',pts:p.torso,w:torsoW});
+  {const m=lerp(p.torso[0],p.torso[1],0.62);sil.push({t:'ell',cx:m[0],cy:m[1],rx:torsoW/2+4,ry:33});}
   sil.push({t:'ell',cx:hx,cy:hy,rx,ry});
   if(c.haare==='zoepfe'){
-    sil.push({t:'line',pts:[[hx-rx*0.75,hy-ry*0.2],[hx-rx-12,hy+ry*0.35],[hx-rx-16,hy+ry*0.95]],w:15});
-    sil.push({t:'line',pts:[[hx+rx*0.75,hy-ry*0.2],[hx+rx+12,hy+ry*0.35],[hx+rx+16,hy+ry*0.95]],w:15});
+    sil.push({t:'line',pts:[[hx-rx*0.75,hy-ry*0.2],[hx-rx-12,hy+ry*0.35],[hx-rx-16,hy+ry*0.95]],w:15,hair:true});
+    sil.push({t:'line',pts:[[hx+rx*0.75,hy-ry*0.2],[hx+rx+12,hy+ry*0.35],[hx+rx+16,hy+ry*0.95]],w:15,hair:true});
   } else if(c.haare==='dutt'){
-    sil.push({t:'ell',cx:hx,cy:hy-ry-10,rx:17,ry:15});
+    sil.push({t:'ell',cx:hx,cy:hy-ry-10,rx:17,ry:15,hair:true});
   } else if(c.haare==='locken'){
-    for(let i=0;i<=6;i++){const a=Math.PI*(1.05+i*0.15);sil.push({t:'ell',cx:hx+Math.cos(a)*(rx+1),cy:hy+Math.sin(a)*(ry+1),rx:11,ry:11});}
+    for(let i=0;i<=6;i++){const a=Math.PI*(1.05+i*0.15);sil.push({t:'ell',cx:hx+Math.cos(a)*(rx+1),cy:hy+Math.sin(a)*(ry+1),rx:11,ry:11,hair:true});}
   } else if(c.haare==='zopf'){
-    sil.push({t:'line',pts:[[hx+rx*0.6,hy-ry*0.7],[hx+rx+16,hy-ry*0.4],[hx+rx+24,hy+ry*0.5]],w:16});
+    sil.push({t:'line',pts:[[hx+rx*0.6,hy-ry*0.7],[hx+rx+16,hy-ry*0.4],[hx+rx+24,hy+ry*0.5]],w:16,hair:true});
   }
 
   let out = '';
@@ -251,10 +314,91 @@ function build(c){
 
   // Helfer: dicke Linie mit Außenkontur (Geweih, Zuckerstange, ...)
   const ol=(pts,w)=>`<polyline points="${P(pts)}" fill="none" stroke="#000" stroke-width="${f(w+2*d)}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${P(pts)}" fill="none" stroke="#fff" stroke-width="${f(w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  function handShape(arm, hxp, hyp){
+    const b=arm[arm.length-1], a=arm[arm.length-2];
+    const x=hxp??b[0], y=hyp??b[1];
+    if(c.haende!=='faeustlinge') return `<circle cx="${f(x)}" cy="${f(y)}" r="${limbW/2}" fill="#fff" stroke="#000" stroke-width="${f(o)}"/>`;
+    const dir=norm(sub(b,a)), n=[-dir[1],dir[0]], side=(b[0]<100?-1:1)*(p.rot?-1:1);
+    const th=add(add([x,y],mul(n,-side*12)),mul(dir,-2));
+    let s2=`<ellipse cx="${f(th[0])}" cy="${f(th[1])}" rx="6.5" ry="9" transform="rotate(${f(Math.atan2(dir[1],dir[0])*180/Math.PI+90)} ${f(th[0])} ${f(th[1])})" fill="#fff" stroke="#000" stroke-width="${f(o)}"/>`;
+    const cen=add([x,y],mul(dir,3));
+    s2+=`<circle cx="${f(cen[0])}" cy="${f(cen[1])}" r="${limbW/2+3}" fill="#fff" stroke="#000" stroke-width="${f(o)}"/>`;
+    const cu=add([x,y],mul(dir,-11)), h=limbW/2+2;
+    s2+=`<path d="M${f(cu[0]-n[0]*h)},${f(cu[1]-n[1]*h)} L${f(cu[0]+n[0]*h)},${f(cu[1]+n[1]*h)} L${f(cu[0]+n[0]*h+dir[0]*6)},${f(cu[1]+n[1]*h+dir[1]*6)} L${f(cu[0]-n[0]*h+dir[0]*6)},${f(cu[1]-n[1]*h+dir[1]*6)} Z" fill="#fff" stroke="#000" stroke-width="${f(d)}" stroke-linejoin="round"/>`;
+    if(details) s2+=`<path d="${heartD(cen[0],cen[1],4.5)}" ${sw}/>`;
+    return s2;
+  }
   const olD=(dd,w)=>`<path d="${dd}" fill="none" stroke="#000" stroke-width="${f(w+2*d)}" stroke-linecap="round"/><path d="${dd}" fill="none" stroke="#fff" stroke-width="${f(w)}" stroke-linecap="round"/>`;
 
   if(details){
     const tb = p.torso[1], tt = p.torso[0];
+
+    // Zuckerguss-Rand entlang der Innenkontur
+    if(c.rand!=='keiner') out += icingContour(sil, 4.5+o*0.55, c.rand, sw, d);
+
+    // Socken / Stiefel
+    const legs=[p.legL,p.legR];
+    const along=(pts,t)=>{const a=pts[pts.length-2],b=pts[pts.length-1];return {a,b,q:lerp(a,b,t),dir:norm(sub(b,a))};};
+    if(c.fuesse==='socken'){
+      legs.forEach(pts=>{
+        const a0=pts[pts.length-2],b0=pts[pts.length-1],L0=Math.hypot(b0[0]-a0[0],b0[1]-a0[1]);for(let k=0;k<4;k++){const {q,dir}=along(pts,Math.max(0.05,1-(10+k*8)/L0)),n=[-dir[1],dir[0]],h=limbW/2;
+          out+=`<path d="M${f(q[0]-n[0]*h)},${f(q[1]-n[1]*h)} L${f(q[0]+n[0]*h)},${f(q[1]+n[1]*h)}" ${sw}/>`;}
+      });
+    }
+    if(c.fuesse==='stiefel'){
+      legs.forEach(pts=>{
+        const {a,b,q,dir}=along(pts,0.5), n=[-dir[1],dir[0]];
+        const end=add(b,mul(dir,3));
+        out+=`<polyline points="${P([q,end])}" fill="none" stroke="#000" stroke-width="${f(limbW+4+2*o)}" stroke-linecap="round"/><polyline points="${P([q,end])}" fill="none" stroke="#fff" stroke-width="${f(limbW+4)}" stroke-linecap="round"/>`;
+        // Fell-Stulpe
+        const h=limbW/2+6, c0=q; let dd=`M${f(c0[0]-n[0]*h)},${f(c0[1]-n[1]*h)}`;
+        for(let k=1;k<=5;k++){const pA=add(c0,mul(n,-h+2*h*k/5)), mid=add(add(c0,mul(n,-h+2*h*(k-0.5)/5)),mul(dir,-6));dd+=` Q${f(mid[0])},${f(mid[1])} ${f(pA[0])},${f(pA[1])}`;}
+        for(let k=4;k>=0;k--){const pA=add(add(c0,mul(n,-h+2*h*k/5)),mul(dir,9)), mid=add(add(c0,mul(n,-h+2*h*(k+0.5)/5)),mul(dir,14));dd+=` Q${f(mid[0])},${f(mid[1])} ${f(pA[0])},${f(pA[1])}`;}
+        out+=`<path d="${dd} Z" ${sf}/>`;
+        const sole=add(b,mul(dir,-4));out+=`<path d="M${f(sole[0]-n[0]*(limbW/2+1))},${f(sole[1]-n[1]*(limbW/2+1))} L${f(sole[0]+n[0]*(limbW/2+1))},${f(sole[1]+n[1]*(limbW/2+1))}" ${sw}/>`;
+      });
+    }
+
+    // Weihnachtspulli / Latzhose / Backschürze
+    if(c.rock==='pulli'){
+      [p.armL,p.armR].forEach(pts=>{
+        const sl=[pts[0]]; if(pts.length>2) sl.push(pts[1], lerp(pts[1],pts[2],0.35)); else sl.push(lerp(pts[0],pts[1],0.55));
+        out+=`<polyline points="${P(sl)}" fill="none" stroke="#000" stroke-width="${f(limbW+4+2*d)}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${P(sl)}" fill="none" stroke="#fff" stroke-width="${f(limbW+4)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        const e=sl[sl.length-1], pr=sl[sl.length-2], dir=norm(sub(e,pr)), n=[-dir[1],dir[0]], h=limbW/2+2;
+        const c1=add(e,mul(dir,-3)); out+=`<path d="M${f(c1[0]-n[0]*h)},${f(c1[1]-n[1]*h)} L${f(c1[0]+n[0]*h)},${f(c1[1]+n[1]*h)}" ${sw}/>`;
+      });
+      const pw=torsoW/2+5;
+      out+=`<path d="M${f(tt[0]-pw+2)},${f(tt[1]-14)} Q${f(tt[0])},${f(tt[1]-30)} ${f(tt[0]+pw-2)},${f(tt[1]-14)} L${f(tb[0]+pw)},${f(tb[1]+24)} Q${f(tb[0])},${f(tb[1]+32)} ${f(tb[0]-pw)},${f(tb[1]+24)} Z" ${sf}/>`;
+      out+=`<path d="M${f(tt[0]-16)},${f(tt[1]-22)} Q${f(tt[0])},${f(tt[1]-10)} ${f(tt[0]+16)},${f(tt[1]-22)}" ${sw}/>`;
+      out+=`<path d="M${f(tb[0]-pw+1)},${f(tb[1]+16)} Q${f(tb[0])},${f(tb[1]+24)} ${f(tb[0]+pw-1)},${f(tb[1]+16)}" ${sw}/>`;
+      // Muster: Zickzack-Band + Tannenbäume
+      const yb=lerp(tt,tb,0.55)[1], xb=lerp(tt,tb,0.55)[0]; const zz=[];for(let k=0;k<=10;k++)zz.push([xb-pw+4+k*(2*pw-8)/10,yb+(k%2?-4:4)]);
+      out+=`<polyline points="${P(zz)}" ${sw}/><path d="M${f(xb-pw+3)},${f(yb-9)} L${f(xb+pw-3)},${f(yb-9)} M${f(xb-pw+3)},${f(yb+9)} L${f(xb+pw-3)},${f(yb+9)}" ${sw}/>`;
+      [-17,0,17].forEach(dx=>{const x=xb+dx,y=yb+26;out+=`<path d="M${f(x)},${f(y-9)} L${f(x-6)},${f(y)} L${f(x-3)},${f(y)} L${f(x-7)},${f(y+6)} L${f(x+7)},${f(y+6)} L${f(x+3)},${f(y)} L${f(x+6)},${f(y)} Z M${f(x)},${f(y+6)} l0,3" ${sw}/>`;});
+      [-14,14].forEach(dx=>{out+=`<polygon points="${P(starPts(xb+dx,yb-20,5,2.2))}" ${sw}/>`;});
+    }
+    if(c.rock==='latz'){
+      legs.forEach(pts=>{
+        const e=lerp(pts[0],pts[1],pts.length>2?0.85:0.5), seg=[[pts[0][0],pts[0][1]-6],e];
+        out+=`<polyline points="${P(seg)}" fill="none" stroke="#000" stroke-width="${f(limbW+5+2*d)}" stroke-linecap="butt"/><polyline points="${P(seg)}" fill="none" stroke="#fff" stroke-width="${f(limbW+5)}" stroke-linecap="butt"/>`;
+        const dir=norm(sub(seg[1],seg[0])),n=[-dir[1],dir[0]],h=limbW/2+2.5,c1=add(e,mul(dir,-5));
+        out+=`<path d="M${f(c1[0]-n[0]*h)},${f(c1[1]-n[1]*h)} L${f(c1[0]+n[0]*h)},${f(c1[1]+n[1]*h)}" ${sw} stroke-dasharray="2 3"/>`;
+      });
+      const bw=torsoW/2+5, by=tb[1]+4;
+      out+=`<path d="M${f(tb[0]-bw)},${f(by-10)} L${f(tb[0]+bw)},${f(by-10)} L${f(tb[0]+bw-2)},${f(by+22)} Q${f(tb[0])},${f(by+30)} ${f(tb[0]-bw+2)},${f(by+22)} Z" ${sf}/>`;
+      out+=`<path d="M${f(tb[0]-20)},${f(by-10)} L${f(tb[0]-20)},${f(tt[1]-4)} L${f(tb[0]+20)},${f(tt[1]-4)} L${f(tb[0]+20)},${f(by-10)}" ${sf}/>`;
+      out+=`<rect x="${f(tb[0]-11)}" y="${f(tt[1]+6)}" width="22" height="16" rx="3" ${sw}/><path d="M${f(tb[0]-11)},${f(tt[1]+11)} L${f(tb[0]+11)},${f(tt[1]+11)}" ${sw}/>`;
+      out+=ol([[tb[0]-16,tt[1]-4],[tb[0]-24,tt[1]-20]],5)+ol([[tb[0]+16,tt[1]-4],[tb[0]+24,tt[1]-20]],5);
+      out+=`<circle cx="${f(tb[0]-16)}" cy="${f(tt[1]-1)}" r="3.5" ${sf}/><circle cx="${f(tb[0]+16)}" cy="${f(tt[1]-1)}" r="3.5" ${sf}/>`;
+    }
+    if(c.rock==='schuerze'){
+      const top=tt[1]+2, bot=tb[1]+36, hw1=20, hw2=34, x=tb[0];
+      out+=`<path d="M${f(x-hw1)},${f(top)} L${f(x+hw1)},${f(top)} L${f(x+hw1+2)},${f(top+24)} L${f(x+hw2)},${f(top+26)} L${f(x+hw2-2)},${f(bot)} Q${f(x)},${f(bot+8)} ${f(x-hw2+2)},${f(bot)} L${f(x-hw2)},${f(top+26)} L${f(x-hw1-2)},${f(top+24)} Z" ${sf}/>`;
+      out+=`<path d="M${f(x-hw1)},${f(top)} Q${f(x-24)},${f(top-16)} ${f(x-10)},${f(top-22)} M${f(x+hw1)},${f(top)} Q${f(x+24)},${f(top-16)} ${f(x+10)},${f(top-22)}" ${sw}/>`;
+      out+=`<path d="M${f(x-hw2+1)},${f(top+30)} L${f(x+hw2-1)},${f(top+30)}" ${sw}/>`;
+      out+=`<path d="${heartD(x,top+48,9)}" ${sw}/><path d="M${f(x-8)},${f(top+44)} L${f(x+8)},${f(top+44)}" ${sw} stroke-dasharray="2 3"/>`;
+      out+=`<path d="M${f(x-hw2+4)},${f(bot-5)} L${f(x+hw2-4)},${f(bot-5)}" ${sw} stroke-dasharray="1 5"/>`;
+    }
 
     // Rock / Gürtel
     if(c.rock==='rock'){
@@ -274,9 +418,9 @@ function build(c){
 
     // Zuckerguss an Armen & Beinen
     if(c.guss!=='keine'){
-      [p.armL,p.armR,p.legL,p.legR].forEach(pts=>{
+      [p.armL,p.armR].concat(c.fuesse==='stiefel'?[]:[p.legL,p.legR]).filter(pts=>!(c.haende==='faeustlinge'&&(pts===p.armL||pts===p.armR))).forEach(pts=>{
         const a=pts[pts.length-2], b=pts[pts.length-1];
-        const dir=norm(sub(b,a)), n=[-dir[1],dir[0]], half=limbW/2*0.8;
+        const dir=norm(sub(b,a)), n=[-dir[1],dir[0]], half=c.rand!=='keiner'?limbW/2-(4.5+o*0.55)-2:limbW/2*0.8;
         const band=(t)=>{
           const c0=lerp(a,b,t);
           if(c.guss==='punkte'){
@@ -340,9 +484,18 @@ function build(c){
     }
 
     // Gesicht
+    if(c.bart==='nikolaus'){
+      const by=hy+ry*0.1; let dd=`M${f(hx-rx*0.95)},${f(by-4)}`;
+      const pts=[];for(let k=0;k<=9;k++){const a=Math.PI*(1-k/9);pts.push([hx+Math.cos(a)*(rx+6),by+Math.sin(a)*(ry*0.9+26)]);}
+      for(let k=1;k<pts.length;k++){const m=lerp(pts[k-1],pts[k],0.5),v=norm(sub(m,[hx,by]));dd+=` Q${f(m[0]+v[0]*9)},${f(m[1]+v[1]*9)} ${f(pts[k][0])},${f(pts[k][1])}`;}
+      dd+=` L${f(hx+rx*0.95)},${f(by-4)} Q${f(hx+rx*0.5)},${f(by+12)} ${f(hx)},${f(by+8)} Q${f(hx-rx*0.5)},${f(by+12)} ${f(hx-rx*0.95)},${f(by-4)} Z`;
+      out+=`<path d="${dd}" ${sf}/>`;
+      out+=`<path d="M${f(hx-18)},${f(by+30)} q4,8 0,14 M${f(hx)},${f(by+34)} q4,8 0,16 M${f(hx+18)},${f(by+30)} q4,8 0,14" ${sw}/>`;
+    }
     const ey = hy - ry*0.14, exL = hx-13, exR = hx+13, my = hy + ry*0.33;
     const eye=(x,type)=>{
       switch(type){
+        case 'glanz': return `<circle cx="${x}" cy="${f(ey)}" r="6.5" ${sw}/><circle cx="${x+2.2}" cy="${f(ey-2.2)}" r="1.8" ${sw}/>`;
         case 'kuller': return `<circle cx="${x}" cy="${f(ey)}" r="8.5" ${sw}/><circle cx="${x+1.5}" cy="${f(ey+1.5)}" r="3.6" ${sw}/>`;
         case 'froh': return `<path d="M${x-7},${f(ey+2)} Q${x},${f(ey-7)} ${x+7},${f(ey+2)}" ${sw}/>`;
         case 'schlaf': return `<path d="M${x-7},${f(ey-1)} Q${x},${f(ey+6)} ${x+7},${f(ey-1)}" ${sw}/>`;
@@ -362,6 +515,7 @@ function build(c){
     if(ex.has('brauen')){
       out+=`<path d="M${exL-7},${f(ey-12)} Q${exL},${f(ey-17)} ${exL+6},${f(ey-13)} M${exR-6},${f(ey-13)} Q${exR},${f(ey-17)} ${exR+7},${f(ey-12)}" ${sw}/>`;
     }
+    if(ex.has('sommersprossen')) [-1,1].forEach(s=>[[0,0],[5,3],[-4,4],[1,6]].forEach(([dx,dy])=>{out+=`<circle cx="${f(hx+s*rx*0.42+dx)}" cy="${f(hy+ry*0.1+dy)}" r="1" ${sw}/>`;}));
     if(ex.has('nase')) out+=`<circle cx="${hx}" cy="${f(hy+ry*0.08)}" r="${c.hut==='geweih'?6:3.2}" ${sw}/>`;
     if(ex.has('wangen')) [hx-rx*0.6,hx+rx*0.6].forEach(cx=>{const cy=hy+ry*0.22;out+=`<path d="M${f(cx-5)},${f(cy+3)} l3,-5 M${f(cx-1)},${f(cy+3)} l3,-5 M${f(cx+3)},${f(cy+3)} l3,-5" ${sw}/>`;});
 
@@ -372,6 +526,16 @@ function build(c){
       case 'offen': out+=`<ellipse cx="${hx}" cy="${f(my+3)}" rx="6" ry="8" ${sw}/>`; break;
       case 'frech': out+=`<path d="M${hx-12},${f(my+3)} Q${hx+2},${f(my+9)} ${hx+13},${f(my-3)}" ${sw}/><path d="M${hx+11},${f(my-6)} l4,5" ${sw}/>`; break;
       default: out+=`<path d="M${hx-12},${f(my)} Q${hx},${f(my+12)} ${hx+12},${f(my)}" ${sw}/>`;
+    }
+
+    // Schnurrbart
+    if(c.bart==='schnurr'||c.bart==='zwirbel'||c.bart==='nikolaus'){
+      const y0=hy+ry*0.2, z=c.bart==='zwirbel';
+      [-1,1].forEach(s=>{
+        const X=v=>f(hx+s*v);
+        out+=`<path d="M${X(0)},${f(y0-1)} C${X(6)},${f(y0-7)} ${X(16)},${f(y0-7)} ${X(z?20:22)},${f(y0+(z?-1:4))} C${X(14)},${f(y0+3)} ${X(7)},${f(y0+6)} ${X(0)},${f(y0+3)} Z" ${sf}/>`;
+        if(z) out+=`<path d="M${X(20)},${f(y0-1)} q${s*7},-3 ${s*5},-9 q${s*-2},-4 ${s*-5},-1" ${sw}/>`;
+      });
     }
 
     // Brille
@@ -389,6 +553,7 @@ function build(c){
     }
   }
 
+  out += '<!--HL-->';
   // Kopfbedeckung (auch im Umriss-Modus als Kontur)
   const ty = hy - ry;
   const hs = details ? sf : `fill="#fff" stroke="#000" stroke-width="${f(o)}" stroke-linejoin="round"`;
@@ -443,7 +608,7 @@ function build(c){
   if(c.halten!=='nichts'){
     const H = p.armR[p.armR.length-1];
     const [x,y]=H;
-    const hand = `<circle cx="${f(x)}" cy="${f(y)}" r="${limbW/2}" fill="#fff" stroke="#000" stroke-width="${f(o)}"/>`;
+    const hand = handShape(p.armR, x, y);
     const lines = details;
     switch(c.halten){
       case 'stange': {
@@ -457,7 +622,7 @@ function build(c){
         out+=`<rect x="${f(x-20)}" y="${f(y-14)}" width="40" height="32" rx="2" fill="#fff" stroke="#000" stroke-width="${f(d)}"/>`;
         out+=`<rect x="${f(x-23)}" y="${f(y-22)}" width="46" height="10" rx="2" fill="#fff" stroke="#000" stroke-width="${f(d)}"/>`;
         if(lines) out+=`<path d="M${f(x)},${f(y-22)} L${f(x)},${f(y+18)}" ${sw}/><path d="M${f(x)},${f(y-22)} C${f(x-16)},${f(y-38)} ${f(x-20)},${f(y-20)} ${f(x)},${f(y-22)} C${f(x+16)},${f(y-38)} ${f(x+20)},${f(y-20)} ${f(x)},${f(y-22)}" ${sw}/>`;
-        out+=`<circle cx="${f(x-4)}" cy="${f(y+12)}" r="${limbW/2}" fill="#fff" stroke="#000" stroke-width="${f(o)}"/>`;
+        out+=handShape(p.armR, x-4, y+12);
         break;
       case 'stern':
         out+=ol([[x,y+20],[x,y-36]],4);
@@ -476,6 +641,10 @@ function build(c){
     }
   }
 
+  if(c.haende==='faeustlinge'){
+    out = out.replace('<!--HL-->', handShape(p.armL));
+    if(c.halten==='nichts') out += handShape(p.armR);
+  }
   return {svg: p.rot ? `<g transform="rotate(${p.rot} 100 140)">${out}</g>` : out, o};
 }
 
@@ -493,9 +662,25 @@ function figureSVG(c, extraAttrs=''){
     measureEl.innerHTML = `<g id="m">${svg}${text}</g>`;
     bb = measureEl.querySelector('#m').getBBox();
   }
+  let deko='';
+  if(c.deko && c.deko!=='keine'){
+    const sw2=`fill="none" stroke="#000" stroke-width="${f(o*0.8)}" stroke-linecap="round" stroke-linejoin="round"`;
+    const flake=(x,y,r)=>{let s='';for(let k=0;k<6;k++){const a=k*Math.PI/3,ux=Math.cos(a),uy=Math.sin(a);s+=`M${f(x)},${f(y)} L${f(x+ux*r)},${f(y+uy*r)} `;
+        const bx=x+ux*r*0.58,by=y+uy*r*0.58;[a+0.8,a-0.8].forEach(b=>{s+=`M${f(bx)},${f(by)} L${f(bx+Math.cos(b)*r*0.32)},${f(by+Math.sin(b)*r*0.32)} `;});}
+      return `<path d="${s}" ${sw2}/>`;};
+    const star=(x,y,r)=>`<polygon points="${P(starPts(x,y,r,r*0.45))}" ${sw2}/>`;
+    const spots=[[-0.08,0.08,15],[1.08,0.18,12],[-0.1,0.55,10],[1.1,0.62,15],[-0.04,0.95,12],[1.05,0.98,10]];
+    spots.forEach(([u,v,r],i)=>{
+      const x=bb.x+u*bb.width+(u<0.5?-r:r), y=bb.y+v*bb.height;
+      const kind = c.deko==='flocken'?0 : c.deko==='sterne'?1 : i%2;
+      deko += kind===0 ? flake(x,y,r) : star(x,y,r);
+    });
+    measureEl.innerHTML = `<g id="m">${svg}${text}${deko}</g>`;
+    bb = measureEl.querySelector('#m').getBBox();
+  }
   const pad = 27/2 + o + 5;
   const vb = [bb.x-pad, bb.y-pad, bb.width+2*pad, bb.height+2*pad].map(f);
-  return {markup:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" ${extraAttrs}>${svg}${text}</svg>`, w:vb[2], h:vb[3]};
+  return {markup:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" ${extraAttrs}>${svg}${text}${deko}</svg>`, w:vb[2], h:vb[3]};
 }
 function escapeXml(s){return s.replace(/[<>&"']/g,ch=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[ch]));}
 
